@@ -124,7 +124,7 @@ function loadPlayer(src, name) {
   player.setAttribute('visualizer', '#viz');
   container.insertBefore(player, viz);
 
-  player.addEventListener('canplay', () => {
+  player.addEventListener('loadedmetadata', () => {
     player.play();
     compensateVelocity(src);
   }, { once: true });
