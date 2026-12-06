@@ -16,10 +16,8 @@
       padding: 2rem 1rem;
     }
 
-    h1 {
-      font-size: 1.5rem;
-      font-weight: 600;
-    }
+    h1 { font-size: 1.5rem; font-weight: 600; }
+    h2 { font-size: 1rem; font-weight: 500; color: #888; }
 
     .upload-btn {
       background: #333;
@@ -31,12 +29,35 @@
       font-size: 1rem;
       transition: border-color 0.2s;
     }
-    .upload-btn:hover {
-      border-color: #fff;
+    .upload-btn:hover { border-color: #fff; }
+    input[type="file"] { display: none; }
+
+    .preset-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      justify-content: center;
+      max-width: 600px;
     }
 
-    input[type="file"] {
-      display: none;
+    .preset-btn {
+      background: #222;
+      color: #ccc;
+      border: 1px solid #444;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.2s, color 0.2s;
+    }
+    .preset-btn:hover {
+      background: #333;
+      color: #fff;
+    }
+    .preset-btn.active {
+      background: #444;
+      color: #fff;
+      border-color: #fff;
     }
 
     .player-container {
@@ -47,82 +68,91 @@
       gap: 1rem;
     }
 
-    midi-player {
-      display: block;
-      width: 100%;
-    }
-
-    midi-player::part(control-panel) {
-      background: #000;
-      color: #fff;
-    }
-    midi-player::part(play-button) {
-      color: #fff;
-    }
-    midi-player::part(seek-bar) {
-      accent-color: #fff;
-    }
-
-    midi-visualizer {
-      width: 100%;
-      height: 250px;
-    }
-
-    .track-name {
-      font-size: 0.85rem;
-      color: #888;
-      margin-top: -0.5rem;
-    }
+    midi-player { display: block; width: 100%; }
+    midi-player::part(control-panel) { background: #000; color: #fff; }
+    midi-player::part(play-button) { color: #fff; }
+    midi-player::part(seek-bar) { accent-color: #fff; }
+    midi-visualizer { width: 100%; height: 250px; }
+    .track-name { font-size: 0.85rem; color: #888; }
   </style>
   <script src="https://cdn.jsdelivr.net/combine/npm/tone@14.7.58,npm/@magenta/music@1.23.1/es6/core.js,npm/focus-visible@5,npm/html-midi-player@1.6.0"></script>
 </head>
 <body>
 
-  <h1>Drop a MIDI file</h1>
+  <h1>MIDI Player</h1>
 
+  <!-- Upload your own -->
   <label class="upload-btn">
-    Choose a .mid file
+    Upload your own .mid
     <input type="file" id="fileInput" accept=".mid,.midi">
   </label>
 
+  <!-- Preset list -->
+  <h2>Or pick a preset:</h2>
+  <div class="preset-list" id="presetList">
+    <button class="preset-btn" data-src="C-Minor.mid">C Minor</button>
+    <button class="preset-btn" data-src="Can-Opener.mid">Can Opener</button>
+    <button class="preset-btn" data-src="Defeat-MARROWCORE.mid">Defeat MARROWCORE</button>
+    <button class="preset-btn" data-src="Erika.mid">Erika</button>
+    <button class="preset-btn" data-src="Shreksophone.mid">Shreksophone</button>
+    <button class="preset-btn" data-src="intro-music.mid">Intro Music?</button>
+    <button class="preset-btn" data-src="m64bowsr.mid">M64 Bowser?</button>
+    <!-- Add more buttons here, one per file -->
+  </div>
+
+  <!-- Player -->
   <div class="player-container" id="playerContainer">
     <midi-visualizer type="piano-roll" id="viz"></midi-visualizer>
   </div>
 
   <script>
-    const fileInput = document.getElementById('fileInput');
     const container = document.getElementById('playerContainer');
     const viz = document.getElementById('viz');
+    const fileInput = document.getElementById('fileInput');
+    const presetBtns = [...document.querySelectorAll('.preset-btn')];
 
-    fileInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      // Remove previous player (keep visualizer)
+    function loadPlayer(src, name) {
+      // Remove old player
       const old = container.querySelector('midi-player');
       if (old) old.remove();
 
-      // Create blob URL from the uploaded file
-      const url = URL.createObjectURL(file);
+      // Remove old track name
+      const oldName = container.querySelector('.track-name');
+      if (oldName) oldName.remove();
 
-      // Create a new player
+      // Create new player
       const player = document.createElement('midi-player');
-      player.src = url;
+      player.src = src;
       player.setAttribute('sound-font', '');
       player.setAttribute('visualizer', '#viz');
       container.insertBefore(player, viz);
 
-      // Play once loaded
       player.addEventListener('load', () => player.play(), { once: true });
 
-      // Show filename
+      // Show name
       const nameEl = document.createElement('div');
       nameEl.className = 'track-name';
-      nameEl.textContent = file.name;
+      nameEl.textContent = name;
       container.insertBefore(nameEl, player);
+    }
 
-      // Reset input so same file can be re-selected
+    // Upload handler
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      loadPlayer(url, file.name);
+      presetBtns.forEach(b => b.classList.remove('active'));
       fileInput.value = '';
+    });
+
+    // Preset handlers
+    presetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        presetBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        loadPlayer(btn.dataset.src, btn.textContent);
+      });
     });
 
     // Volume boost
