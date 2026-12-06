@@ -124,10 +124,9 @@ function loadPlayer(src, name) {
   player.setAttribute('visualizer', '#viz');
   container.insertBefore(player, viz);
 
-  player.addEventListener('loadedmetadata', () => {
-    player.play();
+  player.addEventListener('play', () => {
     compensateVelocity(src);
-  }, { once: true });
+  }, { once: true });   
 
   const nameEl = document.createElement('div');
   nameEl.className = 'track-name';
